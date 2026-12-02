@@ -1,0 +1,15 @@
+name: cutledger-221
+services:
+  workbench:
+    build: .
+    image: cutledger-workbench:221
+    init: true
+    network_mode: bridge
+    environment:
+      CUTLEDGER_DATA: /data
+    ports:
+      - "127.0.0.1:${CUTLEDGER_PORT:-8441}:8080"
+    volumes:
+      - cutledger-library:/data
+volumes:
+  cutledger-library:

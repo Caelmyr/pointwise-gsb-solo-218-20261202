@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>CutLedger · Continuity workbench</title>
+  <link rel="stylesheet" href="/assets/cut.css">
+  <script type="module" src="/assets/cut.js"></script>
+</head>
+<body>
+ <header class="topbar">
+  <a class="wordmark" href="/">Cut<span>Ledger</span></a>
+  <span class="top-divider"></span><div class="current"><span>SCENE</span><strong id="currentTitle">Continuity workbench</strong></div>
+  <nav aria-label="Workspace"><button class="tab on" data-page="review">Review</button><button class="tab" data-page="edit">Paper edit</button><button class="tab" data-page="delivery">Delivery</button></nav>
+  <button id="scenesBtn" class="quiet">Scenes</button><button id="importBtn" class="accent">Import take</button>
+ </header>
+ <main>
+  <section id="review" class="page review-layout">
+   <aside class="library panel" aria-label="Take library">
+    <div class="panel-title"><h2>Source takes</h2><span id="takeCount" class="count">0</span></div>
+    <div id="takes" class="takes"></div>
+    <p class="library-footer" id="demoNote">Images are tied to their source frame numbers.</p>
+   </aside>
+   <section class="comparison" aria-label="Source picture pair">
+    <div class="heading"><div><p class="eyebrow">PICTURE CONTINUITY</p><h1>Cut review</h1></div><div class="segmented" aria-label="Assign selected take to"><button class="on" id="selectLeft">Outgoing</button><button id="selectRight">Incoming</button></div></div>
+    <div class="viewers">
+     <article class="viewer panel"><div class="viewer-top"><span><i></i> OUTGOING</span><span id="leftTake">—</span></div><div id="leftImage" class="monitor"><img alt="Outgoing original frame"><div class="marks"></div></div><div class="viewer-foot"><span id="leftTime">—</span><div><button data-step="left:-1" aria-label="Previous outgoing frame">‹</button><button data-step="left:1" aria-label="Next outgoing frame">›</button></div><span id="leftSupport">—</span></div></article>
+     <article class="viewer panel"><div class="viewer-top"><span><i></i> INCOMING</span><span id="rightTake">—</span></div><div id="rightImage" class="monitor"><img alt="Incoming original frame"><div class="marks"></div></div><div class="viewer-foot"><span id="rightTime">—</span><div><button data-step="right:-1" aria-label="Previous incoming frame">‹</button><button data-step="right:1" aria-label="Next incoming frame">›</button></div><span id="rightSupport">—</span></div></article>
+    </div>
+    <div class="strip-head"><h2 id="stripTitle">Outgoing source frames</h2><label class="tick"><input id="showMarks" type="checkbox" checked> Marks</label><label class="tick"><input id="showMask" type="checkbox"> Support view</label></div>
+    <div id="filmstrip" class="filmstrip"></div>
+    <div class="panel witness">
+     <div class="panel-title"><h2>Frame witnesses</h2><button id="newWitness" class="quiet small">Add witness</button></div>
+     <p id="pointRead" class="dim point-read">Click a frame for its native pixel.</p>
+     <div id="witnessRows" class="witness-rows"></div>
+    </div>
+   </section>
+   <aside class="inspection panel">
+    <div class="panel-title"><h2>Screening</h2><a class="text-link" href="/lab" target="_blank" rel="noopener">Frame lab ↗</a></div>
+    <form id="screenForm" class="screen-form">
+      <label>Check<select id="operation"></select></label>
+      <div id="screenOptions" class="screen-options"></div>
+      <div class="form-actions"><button id="runScreen" class="accent" type="submit">Run check</button><button type="button" id="saveScreen" class="quiet">Save</button></div>
+    </form>
+    <div id="screenResult" class="screen-result" aria-live="polite"><p class="dim">Open a check to inspect the selected source frames.</p></div>
+    <div class="saved"><h3>Saved screenings</h3><div id="savedScreens"></div></div>
+   </aside>
+  </section>
+  <section id="edit" class="page edit-layout" hidden>
+   <div class="heading"><div><p class="eyebrow">PICTURE HANDOFF</p><h1>Paper edit</h1></div><button class="quiet" id="newEdit">Start new edit</button></div>
+   <div class="edit-grid">
+    <section class="panel edit-main">
+     <div class="panel-title"><h2>Timeline</h2><span id="editCount" class="count">0 frames</span></div>
+     <div id="timeline" class="timeline"></div>
+     <form id="clipForm" class="clip-form">
+      <label>Take<select id="editTake"></select></label>
+      <label>First frame<select id="clipFirst"></select></label>
+      <label>Last frame<select id="clipLast"></select></label>
+      <button class="quiet">Add clip</button>
+     </form>
+     <div class="edit-controls"><label>Edit name<input id="editTitle" maxlength="100" value="Scene assembly"></label><button id="checkEdit" class="quiet">Check source ranges</button><button id="saveEdit" class="accent">Save edit</button></div>
+     <div id="editResult" class="screen-result"></div>
+    </section>
+    <aside class="panel deliverables"><div class="panel-title"><h2>Saved edits</h2></div><div id="savedEdits"></div><div id="editDownloads" class="downloads"></div></aside>
+   </div>
+  </section>
+  <section id="delivery" class="page edit-layout" hidden>
+   <div class="heading"><div><p class="eyebrow">SOURCE INTERCHANGE</p><h1>Delivery</h1></div></div>
+   <div class="edit-grid">
+    <section class="panel edit-main"><div class="panel-title"><h2>Verify a source package</h2></div><p>Check the returned ZIP against its ordered cut list, source fingerprints and editorial files.</p><form id="deliveryForm" class="delivery-form"><label>Editorial package<input required type="file" name="package" accept=".zip"></label><button class="accent">Verify package</button></form><div id="deliveryResult" class="screen-result"></div></section>
+    <aside class="panel deliverables"><div class="panel-title"><h2>Export a saved edit</h2></div><div id="deliveryEdits"></div><div id="deliveryDownloads" class="downloads"></div></aside>
+   </div>
+  </section>
+ </main>
+ <footer><span id="status" role="status">Starting CutLedger…</span><span>Native picture evidence</span></footer>
+ <dialog id="sceneDialog">
+  <div class="dialog-head"><h2>Scenes</h2><button class="quiet" data-close="sceneDialog" aria-label="Close scenes">×</button></div>
+  <div id="sceneChoices" class="scene-choices"></div>
+  <button type="button" id="openDemo" class="quiet">Open procedural exercise</button>
+  <form id="sceneForm"><h3>New scene</h3><label>Title<input name="title" required maxlength="100"></label><label>Notes<input name="description" maxlength="150"></label><button class="accent">Create scene</button></form>
+ </dialog>
+ <dialog id="takeDialog">
+  <div class="dialog-head"><h2>Import original frames</h2><button class="quiet" data-close="takeDialog" aria-label="Close import">×</button></div>
+  <form id="takeForm"><div class="fields"><label>Slate<input name="slate" required maxlength="16" placeholder="A04"></label><label>Camera<input name="camera" maxlength="48" placeholder="A"></label></div><label>Take title<input name="title" required maxlength="100"></label><div class="fields"><label>Start timecode<input name="start" required value="01:00:00:00"></label><label>Native frame rate<select name="rate" id="intakeRate"></select></label></div><label>Original stills, ordered by filename<input type="file" name="photos" multiple required accept=".png,.tif,.tiff,.jpg,.jpeg,.webp"></label><label>Optional masks in matching filename order<input type="file" name="supports" multiple accept=".png,.tif,.tiff"></label><p class="dim">Up to 24 stills at one native size. Each optional mask belongs to the corresponding original.</p><button class="accent">Import frames</button></form>
+ </dialog>
+ <dialog id="witnessDialog">
+  <div class="dialog-head"><h2>Mark a source witness</h2><button class="quiet" data-close="witnessDialog" aria-label="Close mark editor">×</button></div>
+  <form id="witnessForm"><label>Type<select name="kind"><option value="actor">Actor position</option><option value="eyeline">Screen eyeline</option><option value="gesture">Gesture</option><option value="prop">Prop</option><option value="effect">Practical effect</option><option value="landmark">Landmark</option></select></label><label>Name<input required name="label" maxlength="60"></label><div class="fields"><label>Original X<input required type="number" min="0" name="x"></label><label>Original Y<input required type="number" min="0" name="y"></label></div><div id="eyelineFields" class="fields" hidden><label>Target X<input type="number" min="0" name="tx"></label><label>Target Y<input type="number" min="0" name="ty"></label></div><label>Observed state or note<input name="note" maxlength="240"></label><button class="accent">Save witness</button></form>
+ </dialog>
+</body>
+</html>
