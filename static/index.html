@@ -12,7 +12,7 @@
  <header class="topbar">
   <a class="wordmark" href="/">Cut<span>Ledger</span></a>
   <span class="top-divider"></span><div class="current"><span>SCENE</span><strong id="currentTitle">Continuity workbench</strong></div>
-  <nav aria-label="Workspace"><button class="tab on" data-page="review">Review</button><button class="tab" data-page="edit">Paper edit</button><button class="tab" data-page="delivery">Delivery</button></nav>
+  <nav aria-label="Workspace"><button class="tab on" data-page="review">Review</button><button class="tab" data-page="edit">Paper edit</button><button class="tab" data-page="subtitles">Subtitles</button><button class="tab" data-page="delivery">Delivery</button></nav>
   <button id="scenesBtn" class="quiet">Scenes</button><button id="importBtn" class="accent">Import take</button>
  </header>
  <main>
@@ -63,6 +63,35 @@
      <div id="editResult" class="screen-result"></div>
     </section>
     <aside class="panel deliverables"><div class="panel-title"><h2>Saved edits</h2></div><div id="savedEdits"></div><div id="editDownloads" class="downloads"></div></aside>
+   </div>
+  </section>
+  <section id="subtitles" class="page edit-layout" hidden>
+   <div class="heading"><div><p class="eyebrow">CUE-CARD SUBTITLE HANDOFF</p><h1>Subtitles</h1></div><button class="quiet" id="cueExerciseBtn">Open cue-card exercise</button></div>
+   <div class="edit-grid">
+    <section class="panel edit-main">
+     <div class="panel-title"><h2>Locked cut and field sheet</h2><span id="cueMeta" class="count">—</span></div>
+     <form id="cueSetup" class="cue-setup">
+      <label>Locked paper edit<select id="cueEdit"></select></label>
+      <label>Minimum reading frames<input id="cueMinimum" type="number" min="1" value="4"></label>
+      <label class="wide">Field sheet (actors, board numbers and words, native points and solid colours)<textarea id="cueSheet" rows="9" spellcheck="false"></textarea></label>
+      <div class="form-actions"><button type="button" id="cueLoadSheet" class="quiet">Load exercise sheet</button><button type="submit" class="accent">Verify cues on locked frames</button></div>
+     </form>
+     <div id="cueEvidence" class="screen-result"></div>
+     <div id="cueSchedules" class="cue-schedules"></div>
+     <div id="cueAdoptResult" class="screen-result"></div>
+    </section>
+    <aside class="panel deliverables">
+     <div class="panel-title"><h2>Saved cue locks</h2></div>
+     <div id="cueLocks"></div>
+     <div id="cueDownloads" class="downloads"></div>
+     <div class="panel-title"><h2>Returned delivery</h2></div>
+     <form id="cueDeliveryForm" class="delivery-form">
+      <label>Returned lock ZIP with WebVTT<input required type="file" name="package" accept=".zip"></label>
+      <div class="fields"><label>Window first frame<input name="window_first" type="number" min="0" placeholder="0"></label><label>Window last frame<input name="window_last" type="number" min="0" placeholder="9"></label></div>
+      <button class="accent">Verify returned subtitles</button>
+     </form>
+     <div id="cueDeliveryResult" class="screen-result"></div>
+    </aside>
    </div>
   </section>
   <section id="delivery" class="page edit-layout" hidden>

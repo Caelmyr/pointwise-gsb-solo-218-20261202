@@ -395,6 +395,8 @@ def create_app(data_root=None):
 
 
     register_film(app, store)
+    from .cue_web import register as register_cues
+    register_cues(app, store, app.extensions["cutledger"])
     return app
 
 

@@ -1,5 +1,6 @@
 const el = id => document.getElementById(id);
-const state = {project:null, settings:null, side:"left", left:null, right:null, details:{}, point:null, edit:[], savedEdit:null, witness:null};
+const state = {project:null, settings:null, side:"left", left:null, right:null, details:{}, point:null, edit:[], savedEdit:null, witness:null,
+  cueAnalysis:null, cueLock:null, cueExercise:null, cueLocks:[]};
 const sideNames = {left:"Outgoing", right:"Incoming"};
 const kindNames = {actor:"Actor", eyeline:"Eyeline", gesture:"Gesture", prop:"Prop", effect:"Effect", landmark:"Landmark"};
 
@@ -58,6 +59,7 @@ function setTab(name) {
     el(tab.dataset.page).hidden = !active;
   }
   if (name === "edit") renderTimeline();
+  if (name === "subtitles") renderCuePage();
 }
 async function chooseScene(id, reset=true) {
   const data = await call(`/api/film/scenes/${id}`);
@@ -79,6 +81,8 @@ async function chooseScene(id, reset=true) {
   el("demoNote").textContent = data.takes.some(take => take.synthetic) ? "Procedural exercise stills · source support is shown separately." : "Sources retain their own frame numbers and support.";
   fillSelect(el("editTake"), data.takes.map(take => [take.id,`${take.slate} · ${take.title}`]), el("editTake").value);
   updateClipOptions();
+  fillSelect(el("cueEdit"), data.takes.length ? data.edits.map(row => [row.id, row.title]) : [], el("cueEdit").value);
+  renderCueLocks(data.scene.id);
   renderReview();
   renderSaved();
   renderTimeline();
@@ -535,6 +539,143 @@ el("deliveryForm").addEventListener("submit",run(async event => {
   el("deliveryResult").replaceChildren(node("p","Delivery sources verified.","split-note"),resultRow("Title",result.title),resultRow("Frames",result.frame_count),resultRow("Unique originals",result.unique_originals),resultRow("Fingerprint",result.fingerprint));
   showStatus("Source package verified");
 }));
+
+const cueOpening = () => `/api/film/scenes/${state.project.scene.id}`;
+
+function renderCuePage() {
+  if (!state.project) return;
+  const data = state.project;
+  fillSelect(el("cueEdit"), data.edits.map(row => [row.id, row.title]), el("cueEdit").value);
+  el("cueMeta").textContent = state.cueAnalysis ? `${state.cueAnalysis.frame_count} cut frames · ${state.cueAnalysis.rate} fps · min ${state.cueAnalysis.minimum_frames} frames` : `${data.takes.reduce((n,t)=>n+t.frames.length,0)} source frames available`;
+}
+async function renderCueLocks(sceneId) {
+  const editId = el("cueEdit").value;
+  if (!editId) { el("cueLocks").replaceChildren(); return; }
+  const data = await call(`${cueOpening()}/edits/${editId}/cue-locks`);
+  state.cueLocks = data.locks;
+  el("cueLocks").replaceChildren(...data.locks.map(row => button(`${row.title} · ${row.adopted_mode}`, async () => openCueLock(row.id), "record-link")));
+}
+async function openCueExercise() {
+  showStatus("Opening the cue-card lock exercise…");
+  const boot = await call(`${cueOpening()}/cue-exercise`, {method:"POST", data:{}});
+  state.cueExercise = boot;
+  await chooseScene(boot.scene_id);
+  el("cueEdit").value = boot.edit_id;
+  el("cueMinimum").value = boot.minimum_frames;
+  el("cueSheet").value = JSON.stringify(boot.field_sheet, null, 2);
+  renderCueLocks(boot.scene_id);
+  renderCuePage();
+  showStatus("Ten-frame 25 fps cue-card lock ready.");
+}
+function cuePayload() {
+  let sheet;
+  try { sheet = JSON.parse(el("cueSheet").value); }
+  catch (error) { throw Error("The field sheet must be valid JSON."); }
+  const editId = el("cueEdit").value;
+  if (!editId) throw Error("Choose the locked paper edit.");
+  return {editId, sheet: {...sheet, minimum_frames: Number(el("cueMinimum").value)}};
+}
+function evidenceRows(evidence) {
+  return evidence.map(row => {
+    const box = node("div", null, "cue-event");
+    const head = node("b", `${row.actor} #${row.board_number}: ${row.board_word}`);
+    const detail = node("span", `raised on frames ${row.observed_frames.join(", ") || "—"} · `
+      + `mismatch ${row.mismatch_frames.join(", ") || "—"} · origin missing ${row.missing_origin_frames.join(", ") || "—"}`, "dim");
+    box.append(head, detail);
+    if (!row.determined) box.classList.add("undetermined");
+    return box;
+  });
+}
+function blockCard(block) {
+  const card = node("article", null, "cue-block");
+  card.append(node("b", block.text),
+    node("span", `cut frames ${block.first_frame}–${block.last_frame} (end frame ${block.last_frame + 1} excluded) · ${block.mode}`, "dim"));
+  return card;
+}
+function scheduleCard(title, report, mode) {
+  const card = node("article", null, "cue-schedule");
+  card.classList.toggle("not-issuable", !report.issuable);
+  card.append(node("h3", `${title} · ${report.issuable ? "issuable" : "not issuable"}`));
+  card.append(...report.blocks.map(blockCard));
+  if (report.dropped_events.length) {
+    card.append(node("p", "Dropped from this option:", "dim"));
+    card.append(...report.dropped_events.map(item => node("p", `${item.actor} #${item.board_number}: ${item.board_word} — ${item.reason}`, "cue-drop")));
+  }
+  if (report.issuable) card.append(button(`Adopt ${mode} track`, () => adoptCue(mode), "accent small"));
+  return card;
+}
+async function runCueAnalysis(event) {
+  event.preventDefault();
+  const {editId, sheet} = cuePayload();
+  state.cueAnalysis = await call(`${cueOpening()}/edits/${editId}/cue-analysis`, {method:"POST", data:sheet});
+  el("cueEvidence").replaceChildren(node("h3", "Performer raises verified on the actual locked frames"), ...evidenceRows(state.cueAnalysis.evidence));
+  el("cueSchedules").replaceChildren(
+    scheduleCard("Option A · separate single signatures", state.cueAnalysis.schedules.single, "single"),
+    scheduleCard("Option B · one joint signature on the seen overlap", state.cueAnalysis.schedules.joint, "joint"));
+  el("cueAdoptResult").replaceChildren();
+  renderCuePage();
+  showStatus("Cue evidence read from the locked cut frames.");
+}
+async function adoptCue(mode) {
+  const {editId, sheet} = cuePayload();
+  const saved = await call(`${cueOpening()}/edits/${editId}/cue-locks`, {method:"POST", data:{...sheet, mode}});
+  state.cueLock = saved;
+  await renderCueLocks(state.project.scene.id);
+  const path = `${cueOpening()}/cue-locks/${saved.id}`;
+  el("cueAdoptResult").replaceChildren(
+    node("p", `Adopted the ${saved.adopted_mode} track on one subtitle rail. The other option is retained in this lock record.`, "split-note"),
+    ...saved.blocks.map(blockCard),
+    link("Download WebVTT", `${path}/subtitles.vtt`));
+  el("cueDownloads").replaceChildren(link("Download adopted WebVTT", `${path}/subtitles.vtt`));
+  showStatus(`Cue lock saved with ${saved.blocks.length} subtitle block(s).`);
+}
+async function openCueLock(lockId) {
+  const saved = await call(`${cueOpening()}/cue-locks/${lockId}`);
+  state.cueLock = saved;
+  el("cueMinimum").value = saved.minimum_frames;
+  el("cueSheet").value = JSON.stringify(saved.field_sheet, null, 2);
+  const path = `${cueOpening()}/cue-locks/${lockId}`;
+  const basis = saved.basis.map(line => {
+    const box = node("div", null, "cue-event");
+    box.append(node("b", line.text), node("span",
+      `backed by real cut frames ${line.first_frame}–${line.last_frame}; per-frame native colour checks stored for each signature`, "dim"));
+    return box;
+  });
+  el("cueAdoptResult").replaceChildren(
+    node("p", `Reopened ${saved.adopted_mode} lock · fingerprint ${saved.fingerprint.slice(0, 12)}…`, "split-note"),
+    ...saved.blocks.map(blockCard), ...basis, link("Download WebVTT", `${path}/subtitles.vtt`));
+  el("cueDownloads").replaceChildren(link("Download adopted WebVTT", `${path}/subtitles.vtt`));
+  showStatus("Cue lock reopened with its real-frame basis.");
+}
+function findingList(findings) {
+  const groups = Object.entries(findings).filter(([, items]) => items.length);
+  if (!groups.length) return [node("p", "Every cue obeys the observed raises, one block per frame, one signature per event and the reading minimum.", "split-note")];
+  return groups.flatMap(([kind, items]) => [node("h4", kind.replace(/_/g, " ")), ...items.map(text => node("p", text, "cue-drop"))]);
+}
+async function verifyCueDelivery(event) {
+  event.preventDefault();
+  const editId = el("cueEdit").value;
+  if (!editId) throw Error("Choose the locked paper edit.");
+  const form = new FormData(event.currentTarget);
+  const result = await call(`${cueOpening()}/edits/${editId}/cue-delivery`, {method:"POST", form});
+  const head = node("p", result.valid ? "Returned subtitles verified against the real locked frames." : "Returned subtitles fail the locked-frame rules.",
+    result.valid ? "split-note" : "status-error");
+  const picture = result.picture ? node("p", `Picture package: ${result.picture.frame_count} frames, ${result.picture.unique_originals} unique originals, fingerprints agree.`, "dim")
+    : node("p", "Subtitle-only delivery: no picture members to re-verify.", "dim");
+  el("cueDeliveryResult").replaceChildren(head, picture,
+    node("span", `permission window cut frames ${result.permission_window[0]}–${result.permission_window[1]} · minimum ${result.minimum_frames}`, "dim"),
+    ...findingList(result.findings));
+  showStatus(result.valid ? "Returned delivery accepted." : "Returned delivery rejected.");
+}
+
+el("cueExerciseBtn").addEventListener("click", run(openCueExercise));
+el("cueSetup").addEventListener("submit", run(runCueAnalysis));
+el("cueLoadSheet").addEventListener("click", run(() => {
+  if (state.cueExercise) el("cueSheet").value = JSON.stringify(state.cueExercise.field_sheet, null, 2);
+  else showStatus("Open the cue-card exercise first, or paste this scene's field sheet JSON.");
+}));
+el("cueEdit").addEventListener("change", run(() => renderCueLocks(state.project.scene.id)));
+el("cueDeliveryForm").addEventListener("submit", run(verifyCueDelivery));
 
 run(async () => {
   state.settings = await call("/api/film/settings");
