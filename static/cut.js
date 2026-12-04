@@ -82,6 +82,7 @@ async function chooseScene(id, reset=true) {
   renderReview();
   renderSaved();
   renderTimeline();
+  renderHandovers();
   await Promise.all([readCurrent("left"), readCurrent("right")]);
   showStatus(`${data.takes.length} takes open`);
 }
@@ -526,7 +527,8 @@ el("checkEdit").addEventListener("click",run(async () => {
 }));
 el("saveEdit").addEventListener("click",run(async () => {
   const saved = await call(`${opening()}/edits`,{method:"POST",data:editData()});
-  state.project.edits.unshift(saved); renderSaved(); await openEdit(saved.id);
+  state.project.edits.unshift(saved); renderSaved(); renderHandovers(); await openEdit(saved.id);
+  el("handoverTitle").value = `Last signal · 连戏交接 · ${saved.title}`.slice(0, 120);
   showStatus("Paper edit saved with original frame identities");
 }));
 el("deliveryForm").addEventListener("submit",run(async event => {
@@ -534,6 +536,205 @@ el("deliveryForm").addEventListener("submit",run(async event => {
   const result = await call("/api/film/delivery/verify",{method:"POST",form:new FormData(event.currentTarget)});
   el("deliveryResult").replaceChildren(node("p","Delivery sources verified.","split-note"),resultRow("Title",result.title),resultRow("Frames",result.frame_count),resultRow("Unique originals",result.unique_originals),resultRow("Fingerprint",result.fingerprint));
   showStatus("Source package verified");
+}));
+
+// ---------------------------------------------------------------------------
+// Continuity handover: saved contract + relation-chain audit + re-verification
+// ---------------------------------------------------------------------------
+const hoVerdictLabel = {accepted:"ACCEPTED · 连戏与承诺通过", rejected:"REJECTED · 退回"};
+function hoChip(text, tone="") {
+  const chip = node("span", text, `ho-chip ${tone}`);
+  return chip;
+}
+function hoVerdictBanner(verdict, extra="") {
+  const banner = node("div", null, `ho-verdict ${verdict === "accepted" ? "ok" : "bad"}`);
+  banner.append(node("strong", hoVerdictLabel[verdict] || verdict), extra ? node("span", extra) : null);
+  return banner;
+}
+function hoRelationChips(relation) {
+  const box = node("div", null, "ho-relation");
+  if (!relation) { box.append(hoChip("关系未建立", "muted")); return box; }
+  const entries = Object.entries(relation).sort((a, b) => (a[1] === "left" ? -1 : 1) - (b[1] === "left" ? -1 : 1));
+  for (const [actor, side] of entries) {
+    box.append(hoChip(`${actor} · ${side === "left" ? "画左 L" : "画右 R"}`, side === "left" ? "left" : "right"));
+  }
+  return box;
+}
+function hoFrameTable(frame) {
+  const wrap = node("div", null, "ho-frame");
+  const head = node("div", null, "ho-frame-head");
+  head.append(node("b", `原格 ${frame.source_frame}`), node("span", `${(frame.support_fraction * 100).toFixed(2)}% support`));
+  wrap.append(head);
+  const rows = [];
+  for (const [actor, mark] of Object.entries(frame.actor_marks || {})) {
+    if (!mark.present) { rows.push(resultRow(`${actor} origin`, "not in frame")); continue; }
+    rows.push(resultRow(`${actor} origin`, mark.supported ? `${mark.point.join(", ")} · RGB ${(mark.rgb || []).join("/")}` : `${mark.point.join(", ")} · 蒙版外缺证`));
+  }
+  for (const ey of frame.eyelines || []) {
+    const tag = ey.usable ? `${ey.direction} dx=${ey.dx}px` : "unsupported endpoints";
+    rows.push(resultRow(`${ey.actor} eyeline`, `${ey.point.join(",")}→${ey.target.join(",")} · ${tag}${ey.check === "matches-relation" ? " ✓" : ""}`));
+  }
+  if (frame.reply_lamp) {
+    const lamp = frame.reply_lamp;
+    rows.push(resultRow("Purple Reply lamp", lamp.lit
+      ? `lit · ${lamp.marker_count} region(s), largest ${lamp.markers[0] ? lamp.markers[0].pixels + "px @ " + JSON.stringify(lamp.markers[0].centre) : ""} · site RGB ${(lamp.site_rgb || []).join("/")}`
+      : "no connected purple marker"));
+  }
+  for (const fx of frame.effects || []) {
+    if (fx.label === "Reply lamp") continue;
+    rows.push(resultRow(`Effect · ${fx.label}`, `${fx.note} · ${fx.point.join(",")} · ${fx.supported ? "supported" : "missing"}`));
+  }
+  wrap.append(...rows);
+  return wrap;
+}
+function hoFindings(findings) {
+  const box = node("div", null, "ho-findings");
+  if (!findings.length) {
+    box.append(node("p", "No evidence gaps or continuity conflicts in this audit.", "dim"));
+    return box;
+  }
+  for (const f of findings) {
+    const item = node("div", null, `ho-finding ${f.severity}`);
+    item.append(node("span", f.severity.toUpperCase(), "ho-finding-tag"), node("span", f.message));
+    box.append(item);
+  }
+  return box;
+}
+function renderHandoverReport(container, record, report, {review=null}={}) {
+  container.replaceChildren();
+  const audit = report.audit || record.audit;
+  const contract = record.contract || {};
+  if (report.ordinary) {
+    const ord = report.ordinary;
+    const ordBox = node("details", null, "ho-ordinary");
+    ordBox.open = !!ord.valid;
+    const summary = node("summary", ord.valid
+      ? `普通原件核验：通过 · ${ord.frame_count} 格 / ${ord.unique_originals} 个原片 / ${ord.clips} 段`
+      : `普通原件核验：未通过 · ${ord.error || "decode error"}`);
+    ordBox.append(summary);
+    if (ord.valid) ordBox.append(resultRow("Package title", ord.title), resultRow("Fingerprint", String(ord.fingerprint).slice(0, 16) + "…"));
+    container.append(ordBox);
+  }
+  container.append(hoVerdictBanner(report.verdict || audit.verdict, review ? `${review.package_name || "returned package"} · ${review.created_at || ""}` : `adopted cut · ${record.title || ""}`));
+
+  if (contract.signed_promises?.length) {
+    const sec = node("details", null, "ho-section");
+    sec.open = true;
+    sec.append(node("summary", `本次签下的承诺（${contract.signed_promises.length}）`));
+    const ul = node("ul", "ho-promises");
+    for (const p of contract.signed_promises) ul.append(node("li", p));
+    sec.append(ul);
+    container.append(sec);
+  }
+  const promiseBox = node("div", null, "ho-promise-grid");
+  for (const p of audit.promises || []) {
+    const card = node("div", null, `ho-promise ${p.status === "met" ? "met" : "unmet"}`);
+    card.append(node("b", `${p.status === "met" ? "✓" : "✗"} ${p.label || p.id}`), node("span", p.id));
+    promiseBox.append(card);
+  }
+  if ((audit.promises || []).length) container.append(promiseBox);
+
+  const chain = node("div", null, "ho-chain");
+  chain.append(node("h3", "Per-intercut relation chain · 每个交切的当前左右关系 / 原帧 / 缺证"));
+  for (const clip of audit.clips || []) {
+    const card = node("article", null, "ho-clip");
+    const head = node("div", null, "ho-clip-head");
+    head.append(node("span", String(clip.edit_index).padStart(2, "0"), "count"),
+      node("b", `${clip.slate} · role: ${clip.role} · 原格 ${clip.first_source_frame}–${clip.last_source_frame}（${clip.frame_count} 格）`));
+    card.append(head);
+    const relRow = node("div", null, "ho-rel-row");
+    relRow.append(node("span", "before", "dim"), hoRelationChips(clip.relation_before), node("span", "→", "dim"), hoRelationChips(clip.relation_after));
+    card.append(relRow);
+    for (const tr of clip.transitions || []) {
+      const t = node("p", null, `ho-transition ${tr.type}`);
+      if (tr.type === "establish") t.textContent = `关系建立：${tr.frames.join(", ")} 格双人实测顺序 ${tr.order.join(" → ")}，横差 ${tr.gaps.join(", ")} px。`;
+      else if (tr.type === "reestablish") t.textContent = `换边交代：连续 ${tr.consecutive} 格（原格 ${tr.frames.join(", ")}）顺序 ${tr.order.join(" → ")}，横差 ${tr.gaps.join(", ")} px；关系更新为 ${Object.entries(tr.relation_after).map(([a,s]) => `${a} ${s === "left" ? "左" : "右"}`).join(" / ")}。`;
+      else if (tr.type === "confirm") t.textContent = `关系确认：连续 ${tr.consecutive} 格（原格 ${tr.frames.join(", ")}）保持顺序 ${tr.order.join(" → ")}。`;
+      card.append(t);
+    }
+    const frames = node("div", null, "ho-frames");
+    for (const fr of clip.frames || []) frames.append(hoFrameTable(fr));
+    card.append(frames);
+    const clipFindings = (audit.findings || []).filter(f => f.slate === clip.slate && (f.edit_index === undefined || true));
+    if (clipFindings.length) card.append(hoFindings(clipFindings));
+    chain.append(card);
+  }
+  container.append(chain);
+
+  const globalFindings = hoFindings(audit.findings || []);
+  container.append(node("h3", "All evidence findings · 全部实证判定"), globalFindings);
+
+  if (contract.alternatives?.length) {
+    const sec = node("details", null, "ho-section");
+    sec.append(node("summary", `比较过但未采用 / 留不下的部分（${contract.alternatives.length}）`));
+    for (const alt of contract.alternatives) {
+      const card = node("div", null, "ho-alt");
+      card.append(node("b", alt.candidate || alt.id),
+        node("p", `连戏：${alt.continuity_verdict || ""}`),
+        node("p", `承诺：${alt.promise_verdict || ""}`),
+        node("p", `决定：${alt.decision || ""}`, "ho-alt-decision"));
+      sec.append(card);
+    }
+    container.append(sec);
+  }
+
+  if (record.reviews?.length && !review) {
+    const sec = node("details", null, "ho-section");
+    sec.open = false;
+    sec.append(node("summary", `Saved delivery re-checks · 已存复验结果（${record.reviews.length}）`));
+    for (const rv of record.reviews) {
+      const btn = node("button", `${rv.verdict === "accepted" ? "✓" : "✗"} ${rv.package_name} · ${rv.created_at.slice(0, 19).replace("T", " ")}`, "record-link ho-review-btn");
+      btn.addEventListener("click", () => renderHandoverReport(container, record, rv.report, {review: rv}));
+      sec.append(btn);
+    }
+    container.append(sec);
+  }
+}
+async function refreshHandovers(selectId) {
+  const data = await call(`/api/film/scenes/${state.project.scene.id}`);
+  state.project.handovers = data.handovers || [];
+  renderHandovers();
+  if (selectId) el("deliveryHandoverSelect").value = selectId;
+}
+function renderHandovers() {
+  const handovers = state.project?.handovers || [];
+  el("handoverCount").textContent = `${handovers.length} handover${handovers.length === 1 ? "" : "s"}`;
+  const editEntries = (state.project?.edits || []).map(row => [row.id, `${row.title} · ${row.rate} · ${row.created_at.slice(0, 10)}`]);
+  const preferredEdit = state.savedEdit?.id || handovers[0]?.edit_id || editEntries[0]?.[0];
+  fillSelect(el("handoverEditSelect"), editEntries, preferredEdit);
+  const hoEntries = handovers.map(row => [row.id, `${row.title}${row.latest_verdict ? ` — ${row.latest_verdict}` : ""}`]);
+  fillSelect(el("deliveryHandoverSelect"), hoEntries, el("deliveryHandoverSelect").value || hoEntries[0]?.[0]);
+  el("handoverList").replaceChildren(...handovers.map(row => {
+    const btn = button(`${row.title}${row.latest_verdict ? `  [${row.latest_verdict}]` : ""} · ${row.review_count} re-checks`, () => openHandover(row.id), "record-link ho-list-link");
+    return btn;
+  }));
+}
+async function openHandover(id) {
+  const record = await call(`${opening()}/handovers/${id}`);
+  state.openHandoverId = id;
+  el("deliveryHandoverSelect").value = id;
+  renderHandoverReport(el("handoverDetail"), record, {audit: record.audit, verdict: record.audit.verdict});
+  el("handoverDetail").scrollIntoView({behavior: "smooth", block: "nearest"});
+  showStatus(`Handover reopened: ${record.title}`);
+}
+el("saveHandover").addEventListener("click", run(async () => {
+  const editId = el("handoverEditSelect").value;
+  if (!editId) throw Error("Save a Paper edit first, then create its handover.");
+  const saved = await call(`${opening()}/handovers`, {method: "POST", data: {edit_id: editId, title: el("handoverTitle").value || undefined}});
+  await refreshHandovers(saved.id);
+  await openHandover(saved.id);
+  showStatus("Continuity handover saved with the relation-chain audit");
+}));
+el("handoverDeliveryForm").addEventListener("submit", run(async event => {
+  event.preventDefault();
+  const id = el("deliveryHandoverSelect").value;
+  if (!id) throw Error("Save and select a continuity handover first.");
+  const form = event.currentTarget;
+  const result = await call(`${opening()}/handovers/${id}/verify`, {method: "POST", form: new FormData(form)});
+  const record = await call(`${opening()}/handovers/${id}`);
+  renderHandoverReport(el("handoverDeliveryResult"), record, result.report, {review: result});
+  await refreshHandovers(id);
+  showStatus(result.verdict === "accepted" ? "Handover re-verification accepted" : "Handover re-verification rejected — see findings", result.verdict !== "accepted");
 }));
 
 run(async () => {

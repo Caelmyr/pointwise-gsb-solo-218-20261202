@@ -64,11 +64,34 @@
     </section>
     <aside class="panel deliverables"><div class="panel-title"><h2>Saved edits</h2></div><div id="savedEdits"></div><div id="editDownloads" class="downloads"></div></aside>
    </div>
+   <section class="panel handover-panel" aria-label="Continuity handover">
+    <div class="panel-title"><h2>Continuity handover · 连戏交接</h2><span id="handoverCount" class="count">0 handovers</span></div>
+    <div class="handover-form">
+     <label>Adopted cut<select id="handoverEditSelect"></select></label>
+     <label>Handover name<input id="handoverTitle" maxlength="120" placeholder="Last signal · 连戏交接"></label>
+     <button id="saveHandover" class="accent">Save handover audit</button>
+    </div>
+    <p class="dim handover-hint">Saves the adopted cut with its work-order contract and re-reads every frame: actor origins, marked eyelines, support gaps, the left/right relation chain and practical-effect promises. Reopen any handover to see the relation at each intercut, the original frames used and missing-evidence positions.</p>
+    <div id="handoverList" class="handover-list"></div>
+    <div id="handoverDetail" class="screen-result handover-detail"></div>
+   </section>
   </section>
   <section id="delivery" class="page edit-layout" hidden>
    <div class="heading"><div><p class="eyebrow">SOURCE INTERCHANGE</p><h1>Delivery</h1></div></div>
    <div class="edit-grid">
-    <section class="panel edit-main"><div class="panel-title"><h2>Verify a source package</h2></div><p>Check the returned ZIP against its ordered cut list, source fingerprints and editorial files.</p><form id="deliveryForm" class="delivery-form"><label>Editorial package<input required type="file" name="package" accept=".zip"></label><button class="accent">Verify package</button></form><div id="deliveryResult" class="screen-result"></div></section>
+    <section class="panel edit-main"><div class="panel-title"><h2>Verify a source package</h2></div><p>Check the returned ZIP against its ordered cut list, source fingerprints and editorial files.</p><form id="deliveryForm" class="delivery-form"><label>Editorial package<input required type="file" name="package" accept=".zip"></label><button class="accent">Verify package</button></form><div id="deliveryResult" class="screen-result"></div>
+     <div class="handover-delivery">
+      <div class="panel-title"><h2>Continuity handover re-check · 连戏交接复验</h2></div>
+      <p class="dim handover-hint">Choose the handover saved from the cut you actually adopted, then upload the editor-returned CutLedger ZIP. Ordinary original verification runs first; the two actors' measured origins and eyelines and the signed practical-effect evidence are then re-read from the packaged shots, original frame numbers and order. Frames permitted by the work order may be substituted; the signed promises must still hold.</p>
+      <form id="handoverDeliveryForm" class="delivery-form">
+       <label>Saved handover<select id="deliveryHandoverSelect"></select></label>
+       <label>Returned package<input required type="file" name="package" accept=".zip"></label>
+       <button class="accent" id="verifyHandoverBtn">Re-verify handover</button>
+      </form>
+      <div id="handoverDeliveryResult" class="screen-result handover-detail"></div>
+      <div id="handoverReviewList" class="handover-reviews"></div>
+     </div>
+    </section>
     <aside class="panel deliverables"><div class="panel-title"><h2>Export a saved edit</h2></div><div id="deliveryEdits"></div><div id="deliveryDownloads" class="downloads"></div></aside>
    </div>
   </section>

@@ -1,0 +1,408 @@
+{
+ "base": "http://127.0.0.1:8441",
+ "screenings": [
+  {
+   "id": "b4f0e259792f49ea9ab3331fad9f4029",
+   "title": "证据·银幕方向 A01 第1格（开场双人定关系）",
+   "operation": "staging"
+  },
+  {
+   "id": "767b024b5cb943d2af1d712fac263360",
+   "title": "证据·银幕方向 A01 第2格（开场双人一致）",
+   "operation": "staging"
+  },
+  {
+   "id": "d8d41c7150f9496fa76a2ab391b34755",
+   "title": "证据·银幕方向 A02 第1格（Mira 台词起）",
+   "operation": "staging"
+  },
+  {
+   "id": "b10547d4d49249f8b343b8cd1df83eb5",
+   "title": "证据·银幕方向 A02 第2格（Mira 台词）",
+   "operation": "staging"
+  },
+  {
+   "id": "6d44c4f89be24380b038374bef54ab05",
+   "title": "证据·银幕方向 A02 第3格（Mira 台词末，采用）",
+   "operation": "staging"
+  },
+  {
+   "id": "517ddb5a870642bf9e106f7a5477dbf1",
+   "title": "证据·银幕方向 A03 第1格（Eli 同侧反应候选）",
+   "operation": "staging"
+  },
+  {
+   "id": "5cf5a838e366476eadb63a13b4ad8b1d",
+   "title": "证据·银幕方向 A03 第2格",
+   "operation": "staging"
+  },
+  {
+   "id": "92809080bc594a95a1ffdbde36f1992e",
+   "title": "证据·银幕方向 A03 第3格",
+   "operation": "staging"
+  },
+  {
+   "id": "4913717205184760902526a7bf6d4ede",
+   "title": "证据·银幕方向 A03 第4格（4格候选窗）",
+   "operation": "staging"
+  },
+  {
+   "id": "b19e008e99164a1a9012a0bfea820d48",
+   "title": "证据·银幕方向 B01 第1格（反向反应，灯未亮）",
+   "operation": "staging"
+  },
+  {
+   "id": "e9a337785a104f8ebed9e8eaf914d93e",
+   "title": "证据·银幕方向 B01 第2格（Reply 灯亮）",
+   "operation": "staging"
+  },
+  {
+   "id": "7d705454ffa1462bbf35bfd548e17e83",
+   "title": "证据·银幕方向 B01 第3格（Reply 灯亮）",
+   "operation": "staging"
+  },
+  {
+   "id": "a8ec2c928a8c4db9b642b1210b075e11",
+   "title": "证据·银幕方向 B01 第4格（Reply 灯亮，采用窗末）",
+   "operation": "staging"
+  },
+  {
+   "id": "a87099a66a404ff4be61affe96d73bf8",
+   "title": "证据·银幕方向 B02 第1格（反打双人，采用桥首）",
+   "operation": "staging"
+  },
+  {
+   "id": "9f637c388ac148feb59b4a31ccd0abb4",
+   "title": "证据·银幕方向 B02 第2格（反打双人，采用桥次）",
+   "operation": "staging"
+  },
+  {
+   "id": "4bd34e7eafcb418db725033f95fa9e97",
+   "title": "证据·银幕方向 B02 第3格（Mira 原点蒙版缺证）",
+   "operation": "staging"
+  },
+  {
+   "id": "75932491677241d78113cae28a4994e4",
+   "title": "证据·银幕方向 B02 第4格（干净换格候选）",
+   "operation": "staging"
+  },
+  {
+   "id": "05777247ff68497b923f658b24f139b1",
+   "title": "证据·银幕方向 B02 第5格（干净换格候选）",
+   "operation": "staging"
+  },
+  {
+   "id": "35803f86df5e4e909177c21dc39a7568",
+   "title": "证据·银幕方向 B03 第1格（电台插镜·无人）",
+   "operation": "staging"
+  },
+  {
+   "id": "d17701a05d4e4c378d6baf5560a8ede4",
+   "title": "证据·银幕方向 B03 第2格（电台插镜·无人）",
+   "operation": "staging"
+  },
+  {
+   "id": "ae57360fdf2a4b3c905371c9cc10b406",
+   "title": "实证·紫色 Reply lamp 定位 B01 第1格",
+   "operation": "marker"
+  },
+  {
+   "id": "e7ec013b73fa466fb00b851a8306671a",
+   "title": "实证·紫色 Reply lamp 定位 B01 第2格",
+   "operation": "marker"
+  },
+  {
+   "id": "d5a1f8c9c8e44176b5bfac57bd41d6a9",
+   "title": "实证·紫色 Reply lamp 定位 B01 第3格",
+   "operation": "marker"
+  },
+  {
+   "id": "3d3568a214c24036b6e4602ac95c9e57",
+   "title": "实证·紫色 Reply lamp 定位 B01 第4格",
+   "operation": "marker"
+  },
+  {
+   "id": "3f4cb5b8a42f403c9200ce85bacfa6a5",
+   "title": "实证·紫色 Reply lamp 定位 B01 第5格",
+   "operation": "marker"
+  },
+  {
+   "id": "27c5f23eb55e486599b8d390bff19ba8",
+   "title": "实证·Mira 橙色原点定位 B02 第3格（蒙版排除）",
+   "operation": "marker"
+  },
+  {
+   "id": "899eb357ad2344499731807cead957ce",
+   "title": "实证·Mira 橙色原点定位 A01 第1格",
+   "operation": "marker"
+  },
+  {
+   "id": "6b4579901ea74536ace0791d0ae386d3",
+   "title": "实证·Eli 青色原点定位 A01 第1格",
+   "operation": "marker"
+  },
+  {
+   "id": "d329af283ac54856968c5869242f9e85",
+   "title": "双画面对看 A01 第1–2格（开场原帧对看）",
+   "operation": "compare"
+  },
+  {
+   "id": "1dd418e93ce94b17819f1cdbe35f99c0",
+   "title": "双画面对看 B02 第1–2格（换边双人对看）",
+   "operation": "compare"
+  },
+  {
+   "id": "e259b926e6d244799c02294306b839ee",
+   "title": "双画面对看 B02 第2–3格（含蒙版缺证格）",
+   "operation": "compare"
+  }
+ ],
+ "edits": {
+  "adopt": {
+   "id": "77b0b40d840c4e2d8cc32b194f36dcb1",
+   "title": "Last signal · 采用连戏剪法 v1｜A01×2 + A02×3 + B02×2 + B01×4＝11格@24fps",
+   "fingerprint": "e79a6b9e484cbfdda3353e648d90b8262bbe281bc63ec6ebaf2e13616da6f252",
+   "total": 11
+  },
+  "subst": {
+   "id": "b4c7c1c183234716a57df66fc8662e39",
+   "title": "候选/返单许可换格｜A01×2 + A02×3 + B02第4-5格×2 + B01第2-5格×4＝11格",
+   "fingerprint": "38408b700efc27f9d418516d6e4fbceed26f01699bf203037d44c03e571e1285",
+   "total": 11
+  },
+  "bad_b03": {
+   "id": "81da3cc1d734470398264b1f6aed1cb7",
+   "title": "返单测试｜桥用 B03 电台无人2格 + B01 反应（方向冲突）",
+   "fingerprint": "1226c1e5f6ada80509f602922e9fc4160a974fc9787c1c080ff776fb92e9c0b9",
+   "total": 11
+  },
+  "bad_mask": {
+   "id": "89c9f6ccedbc4117bb1e8dead2da46a7",
+   "title": "返单测试｜桥用 B02 第2-3格（第3格 Mira 原点蒙版缺证）",
+   "fingerprint": "c390d47cec343d651a02a52cd2fe8619c6fdc4c660996b5f9d515c74c0e2ecb2",
+   "total": 11
+  },
+  "a03_path": {
+   "id": "0d3539c50a414652b7716cbc9b36203b",
+   "title": "备选路径｜B03×2 + A03第1-4格 同侧反应（无 Reply 灯承诺）",
+   "fingerprint": "21677a7c894456e3d4e90cc1f1d2863fc96ac3303efd9782b2043addd69d20cc",
+   "total": 11
+  }
+ },
+ "packages": {
+  "adopt": {
+   "path": "/tmp/cutledger-work/packages/adopt.zip",
+   "bytes": 1387389,
+   "sha256": "ad75e6b2a3fe85d6b103c6e32d82e4a72a7a7035ef936f8e738da67315e7fa9f"
+  },
+  "subst": {
+   "path": "/tmp/cutledger-work/packages/subst.zip",
+   "bytes": 1387959,
+   "sha256": "ea66a474618de67089a9175e62b578b82d21d31f19759b7d689c3af7076599c4"
+  },
+  "bad_b03": {
+   "path": "/tmp/cutledger-work/packages/bad_b03.zip",
+   "bytes": 1399285,
+   "sha256": "25b2d2185403d1b08935f32c98066fd4d5eb6d790f70a20aa7d40c52bc09484f"
+  },
+  "bad_mask": {
+   "path": "/tmp/cutledger-work/packages/bad_mask.zip",
+   "bytes": 1387719,
+   "sha256": "6b706b68b6e221f3d6647b055c683786cba0ff2726eaece3c862e6b474b7eea3"
+  },
+  "a03_path": {
+   "path": "/tmp/cutledger-work/packages/a03_path.zip",
+   "bytes": 1401208,
+   "sha256": "90f2fff9911fb1bdd3243aead4380926585810e793efe37fbea02403f754a200"
+  }
+ },
+ "verify_ordinary": {
+  "adopt": {
+   "clips": 4,
+   "fingerprint": "e79a6b9e484cbfdda3353e648d90b8262bbe281bc63ec6ebaf2e13616da6f252",
+   "frame_count": 11,
+   "rate": "24",
+   "title": "Last signal · 采用连戏剪法 v1｜A01×2 + A02×3 + B02×2 + B01×4＝11格@24fps",
+   "unique_originals": 11,
+   "valid": true
+  },
+  "subst": {
+   "clips": 4,
+   "fingerprint": "38408b700efc27f9d418516d6e4fbceed26f01699bf203037d44c03e571e1285",
+   "frame_count": 11,
+   "rate": "24",
+   "title": "候选/返单许可换格｜A01×2 + A02×3 + B02第4-5格×2 + B01第2-5格×4＝11格",
+   "unique_originals": 11,
+   "valid": true
+  },
+  "bad_b03": {
+   "clips": 4,
+   "fingerprint": "1226c1e5f6ada80509f602922e9fc4160a974fc9787c1c080ff776fb92e9c0b9",
+   "frame_count": 11,
+   "rate": "24",
+   "title": "返单测试｜桥用 B03 电台无人2格 + B01 反应（方向冲突）",
+   "unique_originals": 11,
+   "valid": true
+  },
+  "bad_mask": {
+   "clips": 4,
+   "fingerprint": "c390d47cec343d651a02a52cd2fe8619c6fdc4c660996b5f9d515c74c0e2ecb2",
+   "frame_count": 11,
+   "rate": "24",
+   "title": "返单测试｜桥用 B02 第2-3格（第3格 Mira 原点蒙版缺证）",
+   "unique_originals": 11,
+   "valid": true
+  },
+  "a03_path": {
+   "clips": 4,
+   "fingerprint": "21677a7c894456e3d4e90cc1f1d2863fc96ac3303efd9782b2043addd69d20cc",
+   "frame_count": 11,
+   "rate": "24",
+   "title": "备选路径｜B03×2 + A03第1-4格 同侧反应（无 Reply 灯承诺）",
+   "unique_originals": 11,
+   "valid": true
+  }
+ },
+ "handover": {
+  "id": "3a760affa8524f61b403817c8d777de8",
+  "title": "Last signal · 连戏交接 v1（本次实际采用的 11 格剪法 + 工单承诺）",
+  "fingerprint": "be3858f397c406c77008959de9bcccd2eb28a8b620b9019ee1a55f3a669af2f3",
+  "audit_verdict": "accepted",
+  "finding_counts": {
+   "error": 0,
+   "gap": 0,
+   "info": 0
+  },
+  "promises": [
+   {
+    "id": "total-11",
+    "status": "met"
+   },
+   {
+    "id": "rate-24",
+    "status": "met"
+   },
+   {
+    "id": "opening-a01-head2",
+    "status": "met"
+   },
+   {
+    "id": "line-a02-from1-ge3",
+    "status": "met"
+   },
+   {
+    "id": "bridge-one-run-2",
+    "status": "met"
+   },
+   {
+    "id": "reaction-4",
+    "status": "met"
+   },
+   {
+    "id": "reply-lamp-coframe",
+    "status": "met"
+   },
+   {
+    "id": "relation-chain",
+    "status": "met"
+   }
+  ]
+ },
+ "handover_reviews": {
+  "adopt": {
+   "review_id": "d80a3e7ada584eb4b3432d230c49c1c0",
+   "verdict": "accepted",
+   "ordinary_valid": true,
+   "audit_verdict": "accepted",
+   "counts": {
+    "error": 0,
+    "gap": 0,
+    "info": 0
+   },
+   "codes": [],
+   "unmet_promises": [],
+   "gap_messages": []
+  },
+  "subst": {
+   "review_id": "1ee48d3ee1d94907a89c1e6072fd0b97",
+   "verdict": "accepted",
+   "ordinary_valid": true,
+   "audit_verdict": "accepted",
+   "counts": {
+    "error": 0,
+    "gap": 0,
+    "info": 0
+   },
+   "codes": [],
+   "unmet_promises": [],
+   "gap_messages": []
+  },
+  "bad_b03": {
+   "review_id": "432b06fec54e4dabb4acb4de547562a9",
+   "verdict": "rejected",
+   "ordinary_valid": true,
+   "audit_verdict": "rejected",
+   "counts": {
+    "error": 4,
+    "gap": 0,
+    "info": 0
+   },
+   "codes": [
+    "eyeline_conflicts_relation"
+   ],
+   "unmet_promises": [
+    "relation-chain"
+   ],
+   "gap_messages": []
+  },
+  "bad_mask": {
+   "review_id": "ba0197b77fac450ab89e9d7e4457b293",
+   "verdict": "rejected",
+   "ordinary_valid": true,
+   "audit_verdict": "rejected",
+   "counts": {
+    "error": 6,
+    "gap": 2,
+    "info": 0
+   },
+   "codes": [
+    "eyeline_conflicts_relation",
+    "origin_without_support",
+    "reestablish_run_too_short"
+   ],
+   "unmet_promises": [
+    "relation-chain"
+   ],
+   "gap_messages": [
+    "B02 第2–2格只有 1 格连续双人实测（需要至少 2 格），不足以向观众重新交代左右；原有关系继续。",
+    "B02 原片第 3 格 · Mira 的演员原点 [472, 246] 未通过实拍支持（蒙版排除或无读数），该点不能当方向证据，需补这一帧 Mira 的原点实测。"
+   ]
+  },
+  "a03_path": {
+   "review_id": "19304dc48cfd45419835eb8623ff51fe",
+   "verdict": "rejected",
+   "ordinary_valid": true,
+   "audit_verdict": "rejected",
+   "counts": {
+    "error": 1,
+    "gap": 0,
+    "info": 0
+   },
+   "codes": [
+    "reply_lamp_promise_missing_reaction"
+   ],
+   "unmet_promises": [
+    "reply-lamp-coframe"
+   ],
+   "gap_messages": []
+  }
+ },
+ "expected_matrix": {
+  "adopt": "accepted",
+  "subst": "accepted",
+  "bad_b03": "rejected",
+  "bad_mask": "rejected",
+  "a03_path": "rejected"
+ },
+ "matrix_ok": true
+}

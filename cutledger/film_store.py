@@ -45,10 +45,32 @@ CREATE TABLE IF NOT EXISTS film_edit (
   timeline TEXT NOT NULL, fingerprint TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS film_handover (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspace(id),
+  edit_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  contract TEXT NOT NULL,
+  audit TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS film_handover_review (
+  id TEXT PRIMARY KEY,
+  handover_id TEXT NOT NULL REFERENCES film_handover(id),
+  verdict TEXT NOT NULL,
+  ordinary TEXT NOT NULL,
+  report TEXT NOT NULL,
+  package_name TEXT NOT NULL,
+  package_fingerprint TEXT,
+  created_at TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS film_takes_workspace ON film_take(workspace_id,slate);
 CREATE INDEX IF NOT EXISTS film_witness_frame ON film_witness(capture_id,created_at);
 CREATE INDEX IF NOT EXISTS film_screening_workspace ON film_screening(workspace_id,created_at);
 CREATE INDEX IF NOT EXISTS film_edit_workspace ON film_edit(workspace_id,created_at);
+CREATE INDEX IF NOT EXISTS film_handover_workspace ON film_handover(workspace_id,created_at);
+CREATE INDEX IF NOT EXISTS film_handover_review_handover ON film_handover_review(handover_id,created_at);
 """
 MAX_TAKES = 18
 MAX_TAKE_FRAMES = 24
@@ -56,6 +78,8 @@ MAX_FILM_FRAMES = 96
 MAX_WITNESSES_PER_FRAME = 24
 MAX_SCREENINGS = 80
 MAX_EDITS = 40
+MAX_HANDOVERS = 20
+MAX_HANDOVER_REVIEWS = 60
 WITNESS_KINDS = {"actor", "eyeline", "prop", "gesture", "landmark", "effect"}
 
 
@@ -346,4 +370,71 @@ class FilmStore:
             edits = connection.execute(
                 "SELECT id,title,rate,fingerprint,created_at FROM film_edit WHERE workspace_id=? ORDER BY created_at DESC,id",
                 (workspace_id,)).fetchall()
-        return {"screenings": [dict(item) for item in screenings], "edits": [dict(item) for item in edits]}
+            handovers = connection.execute(
+                "SELECT h.id,h.edit_id,h.title,h.fingerprint,h.created_at,"
+                " (SELECT r.verdict FROM film_handover_review r WHERE r.handover_id=h.id ORDER BY r.created_at DESC,r.id LIMIT 1) AS latest_verdict,"
+                " (SELECT count(*) FROM film_handover_review r WHERE r.handover_id=h.id) AS review_count "
+                "FROM film_handover h WHERE h.workspace_id=? ORDER BY h.created_at DESC,h.id",
+                (workspace_id,)).fetchall()
+        return {"screenings": [dict(item) for item in screenings], "edits": [dict(item) for item in edits],
+                "handovers": [dict(item) for item in handovers]}
+
+    def save_handover(self, workspace_id, edit_id, title, contract, audit):
+        key = self.workspaces.find_workspace(workspace_id)["id"]
+        name = text_value(title, "Handover title", 120)
+        handover_key = uuid4().hex
+        stamp = now_iso()
+        fingerprint = _stable_hash({"format": "cutledger.handover.v1", "contract": contract, "audit": audit})
+        with self.workspaces.transaction() as connection:
+            count = connection.execute("SELECT count(*) FROM film_handover WHERE workspace_id=?", (key,)).fetchone()[0]
+            if count >= MAX_HANDOVERS:
+                raise InputError("This scene has reached its handover limit.")
+            connection.execute(
+                "INSERT INTO film_handover VALUES(?,?,?,?,?,?,?,?)",
+                (handover_key, key, edit_id, name, json_text(contract), json_text(audit), fingerprint, stamp))
+        return self.handover(key, handover_key)
+
+    def handover(self, workspace_id, handover_id):
+        key = record_id(handover_id, "handover")
+        self.workspaces.find_workspace(workspace_id)
+        with closing(self.workspaces.connect()) as connection:
+            row = connection.execute(
+                "SELECT * FROM film_handover WHERE id=? AND workspace_id=?", (key, workspace_id)).fetchone()
+            if row is None:
+                raise MissingRecord("This continuity handover does not belong to the active scene.")
+            reviews = connection.execute(
+                "SELECT * FROM film_handover_review WHERE handover_id=? ORDER BY created_at DESC,id", (key,)).fetchall()
+        result = dict(row)
+        result["contract"] = json.loads(result.pop("contract"))
+        result["audit"] = json.loads(result.pop("audit"))
+        result["reviews"] = [self._review_value(row) for row in reviews]
+        return result
+
+    @staticmethod
+    def _review_value(row):
+        result = dict(row)
+        result["ordinary"] = json.loads(result.pop("ordinary"))
+        report = json.loads(result.pop("report"))
+        result["report"] = report
+        return result
+
+    def save_handover_review(self, handover_id, verdict, ordinary, report, package_name, package_fingerprint):
+        key = record_id(handover_id, "handover")
+        review_key = uuid4().hex
+        stamp = now_iso()
+        name = text_value(package_name or "returned-package.zip", "Package name", 200)
+        with self.workspaces.transaction() as connection:
+            exists = connection.execute("SELECT 1 FROM film_handover WHERE id=?", (key,)).fetchone()
+            if exists is None:
+                raise MissingRecord("This continuity handover no longer exists.")
+            count = connection.execute("SELECT count(*) FROM film_handover_review WHERE handover_id=?", (key,)).fetchone()[0]
+            if count >= MAX_HANDOVER_REVIEWS:
+                raise InputError("This handover has reached its re-verification limit.")
+            connection.execute(
+                "INSERT INTO film_handover_review VALUES(?,?,?,?,?,?,?,?)",
+                (review_key, key, verdict, json_text(ordinary), json_text(report), name,
+                 package_fingerprint, stamp))
+        return {
+            "id": review_key, "handover_id": key, "verdict": verdict, "ordinary": ordinary,
+            "report": report, "package_name": name, "package_fingerprint": package_fingerprint,
+            "created_at": stamp}

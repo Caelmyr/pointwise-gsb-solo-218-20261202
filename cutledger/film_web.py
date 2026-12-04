@@ -5,7 +5,7 @@ from io import BytesIO
 
 from flask import Blueprint, jsonify, request, send_file
 
-from . import film_analysis, paper_edit
+from . import film_analysis, handover, paper_edit
 from .film_time import RATE_NAMES, Rate
 from .film_store import FilmStore
 from .frame import from_upload
@@ -149,6 +149,78 @@ def register(app, workspaces):
     @bp.post("/scenes/<scene>/edits/<edit>/verify")
     def verify_edit(scene, edit):
         return jsonify(paper_edit.source_verification(film, scene, film.edit(scene, edit)))
+
+    def _generic_contract(scene, saved_edit):
+        """Rule-only contract for a handover saved straight from Paper edit.
+
+        The operator can later attach a full work-order contract (role
+        grammar, signed effect promises); the engine always applies the same
+        native-pixel thresholds and relation state machine.
+        """
+        actor_labels = []
+        for clip in saved_edit["timeline"]:
+            for key in clip.get("capture_ids", []):
+                try:
+                    witnesses = film.witnesses(key)
+                except Exception:
+                    continue
+                for item in witnesses:
+                    if item.get("kind") == "actor" and item.get("label") and item["label"] not in actor_labels:
+                        actor_labels.append(item["label"])
+        total = sum(int(clip.get("record_out_exclusive", 0)) - int(clip.get("record_in", 0))
+                    for clip in saved_edit["timeline"])
+        return {
+            "version": 1,
+            "title": saved_edit["title"],
+            "actors": actor_labels or ["Actor A", "Actor B"],
+            "thresholds": {"origin_gap_px": 4, "gaze_dx_px": 4, "reestablish_consecutive": 2},
+            "total_frames": total,
+            "rate": saved_edit.get("rate"),
+            "segment_grammar": [],
+            "commitments": [
+                {"id": "total-frames", "kind": "total_frames", "label": "Total printed frames", "value": total},
+                {"id": "rate", "kind": "rate", "label": "Native rate", "value": saved_edit.get("rate")},
+                {"id": "relation-chain", "kind": "relation_chain", "label": "Screen relation chain"},
+            ],
+            "signed_promises": [],
+            "alternatives": [],
+        }
+
+    @bp.get("/scenes/<scene>/handovers")
+    def handovers_list(scene):
+        workspaces.find_workspace(scene)
+        return jsonify(handovers=film.records(scene)["handovers"])
+
+    @bp.post("/scenes/<scene>/handovers")
+    def handover_create(scene):
+        workspaces.find_workspace(scene)
+        data = _body()
+        edit_id = text_value(data.get("edit_id"), "Adopted edit", 64)
+        saved_edit = film.edit(scene, edit_id)
+        supplied = data.get("contract")
+        contract = mapping(supplied, "Continuity contract") if supplied is not None else _generic_contract(scene, saved_edit)
+        title = text_value(data.get("title") or f'Continuity handover · {saved_edit["title"]}', "Handover title", 120)
+        audit = handover.audit_saved_edit(film, scene, saved_edit, contract)
+        record = film.save_handover(scene, saved_edit["id"], title, contract, audit)
+        return jsonify(record), 201
+
+    @bp.get("/scenes/<scene>/handovers/<handover_id>")
+    def handover_read(scene, handover_id):
+        return jsonify(film.handover(scene, handover_id))
+
+    @bp.post("/scenes/<scene>/handovers/<handover_id>/verify")
+    def handover_verify(scene, handover_id):
+        workspaces.find_workspace(scene)
+        record = film.handover(scene, handover_id)
+        uploaded = request.files.get("package")
+        if uploaded is None or not uploaded.filename:
+            raise InputError("Choose an exported CutLedger source ZIP to re-verify.")
+        raw = uploaded.stream.read(paper_edit.MAX_PACKAGE_BYTES + 1)
+        report = handover.verify_package(film, scene, record, raw)
+        review = film.save_handover_review(
+            handover_id, report["verdict"], report["ordinary"], report,
+            uploaded.filename or "returned-package.zip", report["package"].get("fingerprint"))
+        return jsonify(review | {"report": report}), 201
 
     @bp.get("/scenes/<scene>/edits/<edit>/<artifact>")
     def edit_download(scene, edit, artifact):
